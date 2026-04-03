@@ -20,6 +20,7 @@ import Sitemap from "./pages/Sitemap";
 import Privacy from "./pages/Privacy";
 import Disclaimer from "./pages/Disclaimer";
 import Admin from "./pages/Admin";
+import PublicHelpline from "./pages/PublicHelpline";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
