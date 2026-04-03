@@ -5,6 +5,7 @@ import { Menu, X, Globe, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import FloatingButtons from './FloatingButtons';
+import logo from '@/assets/logo.png';
 
 const Layout = ({ children }: { children: ReactNode }) => {
   const { t, i18n } = useTranslation();
