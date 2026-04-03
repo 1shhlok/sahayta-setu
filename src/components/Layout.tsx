@@ -57,7 +57,7 @@ const Layout = ({ children }: { children: ReactNode }) => {
           <Link to="/" className="flex items-center gap-3">
             <img src={logo} alt="Sahayta Setu Logo" className="w-16 h-16 object-contain" />
             <div>
-              <h1 className="text-xl font-bold text-foreground leading-tight">Sahayta Setu</h1>
+              <h1 className="text-xl font-bold text-foreground leading-tight" style={{ fontFamily: "'Playfair Display', serif" }}>Sahayta Setu</h1>
               <p className="text-[10px] text-muted-foreground">Founded by Sharvari Wasnik Foundation</p>
             </div>
           </Link>
