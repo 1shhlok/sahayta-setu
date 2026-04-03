@@ -5,6 +5,7 @@ import { Menu, X, Globe, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import FloatingButtons from './FloatingButtons';
+import logo from '@/assets/logo.png';
 
 const Layout = ({ children }: { children: ReactNode }) => {
   const { t, i18n } = useTranslation();
@@ -54,7 +55,7 @@ const Layout = ({ children }: { children: ReactNode }) => {
       <header className="bg-card shadow-sm sticky top-0 z-40 border-b">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-primary-foreground font-bold text-lg">SS</div>
+            <img src={logo} alt="Sahayta Setu Logo" className="w-10 h-10 object-contain" />
             <div>
               <h1 className="text-xl font-bold text-foreground leading-tight">Sahayta Setu</h1>
               <p className="text-[10px] text-muted-foreground">Founded by Sharvari Wasnik Foundation</p>
