@@ -19,6 +19,7 @@ const Layout = ({ children }: { children: ReactNode }) => {
     { path: '/categories', label: t('nav.categories') },
     { path: '/search', label: t('nav.search') },
     { path: '/how-it-works', label: t('nav.howItWorks') },
+    { path: '/public-helpline', label: 'Public Helpline' },
     { path: '/contact', label: t('nav.contact') },
     { path: '/faq', label: t('nav.faq') },
   ];

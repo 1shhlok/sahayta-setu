@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { CATEGORIES, useSchemes } from '@/lib/schemes-data';
 import SchemeCard from '@/components/SchemeCard';
 import Layout from '@/components/Layout';
-import { Search, ClipboardList, MousePointerClick, ArrowRight, Users, BookOpen, MapPin, LayoutGrid } from 'lucide-react';
+import { Search, ClipboardList, MousePointerClick, ArrowRight, Users, BookOpen, MapPin, LayoutGrid, Phone } from 'lucide-react';
 
 const Index = () => {
   const { t } = useTranslation();
@@ -105,6 +105,18 @@ const Index = () => {
               </Card>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Public Helpline CTA */}
+      <section className="py-12 bg-accent/10">
+        <div className="max-w-4xl mx-auto px-4 text-center">
+          <Phone className="h-12 w-12 text-accent mx-auto mb-4" />
+          <h2 className="text-3xl font-bold mb-3 text-foreground">📞 Public Helpline Services</h2>
+          <p className="text-muted-foreground mb-6">Access all important Maharashtra government helpline numbers — emergency, health, women safety, and more.</p>
+          <Link to="/public-helpline">
+            <Button size="lg" className="gap-2">View Helpline Directory <ArrowRight className="h-4 w-4" /></Button>
+          </Link>
         </div>
       </section>
 
