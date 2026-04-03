@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { CATEGORIES, useSchemes } from '@/lib/schemes-data';
 import SchemeCard from '@/components/SchemeCard';
 import Layout from '@/components/Layout';
-import { Search, ClipboardList, MousePointerClick, ArrowRight, Users, BookOpen, MapPin, LayoutGrid } from 'lucide-react';
+import { Search, ClipboardList, MousePointerClick, ArrowRight, Users, BookOpen, MapPin, LayoutGrid, Phone } from 'lucide-react';
 
 const Index = () => {
   const { t } = useTranslation();
