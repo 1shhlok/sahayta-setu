@@ -1,9 +1,12 @@
 import { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Menu, X, Globe, ChevronDown } from 'lucide-react';
+import { Menu, X, Globe, ChevronDown, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useAuth } from '@/contexts/AuthContext';
+import { GoogleSignIn } from '@/components/GoogleSignIn';
+import { supabase } from '@/integrations/supabase/client';
 import FloatingButtons from './FloatingButtons';
 import logo from '@/assets/logo.png';
 
@@ -11,6 +14,11 @@ const Layout = ({ children }: { children: ReactNode }) => {
   const { t, i18n } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const { user } = useAuth();
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+  };
 
   const mainLinks = [
     { path: '/', label: t('nav.home') },
@@ -48,6 +56,17 @@ const Layout = ({ children }: { children: ReactNode }) => {
                 <DropdownMenuItem onClick={() => changeLang('mr')}>मराठी</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            {user ? (
+              <div className="flex items-center gap-2">
+                <span className="text-xs">Welcome, {user.user_metadata?.full_name || user.email}</span>
+                <Button variant="ghost" size="sm" onClick={handleLogout} className="text-xs">
+                  <LogOut className="h-3 w-3 mr-1" />
+                  Logout
+                </Button>
+              </div>
+            ) : (
+              <GoogleSignIn />
+            )}
           </div>
         </div>
       </div>
