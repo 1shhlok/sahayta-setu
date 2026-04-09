@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import Layout from '@/components/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -11,11 +12,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { loginAdmin, isAdminLoggedIn, logoutAdmin } from '@/lib/auth';
+import { useAuth } from '@/contexts/AuthContext';
 import { useSchemes, CATEGORIES, STATES, type Scheme } from '@/lib/schemes-data';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
-import { LogOut, Plus, Upload, Pencil, Trash2, Database, Lock, Download, FileText, Image } from 'lucide-react';
+import { Plus, Upload, Pencil, Trash2, Database, Lock, Download, FileText, Image, AlertCircle, ArrowLeft } from 'lucide-react';
 
 type Newsletter = Tables<'newsletters'>;
 
@@ -28,10 +29,9 @@ const emptyScheme = (): Omit<Scheme, 'id'> => ({
 const Admin = () => {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const { isAdmin, loading: authLoading } = useAuth();
   const { getStoredSchemes, saveSchemes } = useSchemes();
-  const [loggedIn, setLoggedIn] = useState(isAdminLoggedIn());
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  
   const [schemes, setSchemesState] = useState(getStoredSchemes());
   const [editScheme, setEditScheme] = useState<Omit<Scheme, 'id'> & { id?: string }>(emptyScheme());
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -50,25 +50,13 @@ const Admin = () => {
   const nlFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (loggedIn) fetchNewsletters();
-  }, [loggedIn]);
+    if (isAdmin) fetchNewsletters();
+  }, [isAdmin]);
 
   const fetchNewsletters = async () => {
     const { data } = await supabase.from('newsletters').select('*').order('published_at', { ascending: false });
     if (data) setNewsletters(data);
   };
-
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (loginAdmin(username, password)) {
-      setLoggedIn(true);
-      toast({ title: 'Login successful' });
-    } else {
-      toast({ title: 'Invalid credentials', variant: 'destructive' });
-    }
-  };
-
-  const handleLogout = () => { logoutAdmin(); setLoggedIn(false); };
 
   const updateSchemes = (newSchemes: Scheme[]) => {
     setSchemesState(newSchemes);
@@ -238,25 +226,40 @@ const Admin = () => {
     fetchNewsletters();
   };
 
-  if (!loggedIn) {
+  if (authLoading) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!isAdmin) {
     return (
       <Layout>
         <section className="py-20">
-          <div className="max-w-md mx-auto px-4">
-            <Card>
-              <CardHeader className="text-center">
-                <div className="mx-auto w-16 h-16 bg-primary rounded-full flex items-center justify-center mb-4">
-                  <Lock className="h-8 w-8 text-primary-foreground" />
+          <div className="max-w-md mx-auto px-4 text-center">
+            <Card className="border-destructive/20 shadow-lg">
+              <CardHeader>
+                <div className="mx-auto w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mb-4">
+                  <Lock className="h-8 w-8 text-destructive" />
                 </div>
-                <CardTitle className="text-2xl">{t('admin.login')}</CardTitle>
+                <CardTitle className="text-2xl text-destructive font-bold">Access Denied</CardTitle>
               </CardHeader>
-              <CardContent>
-                <form onSubmit={handleLogin} className="space-y-4">
-                  <Input placeholder={t('admin.username')} value={username} onChange={e => setUsername(e.target.value)} required />
-                  <Input type="password" placeholder={t('admin.password')} value={password} onChange={e => setPassword(e.target.value)} required />
-                  <Button type="submit" className="w-full">{t('admin.loginBtn')}</Button>
-                </form>
-                <p className="text-xs text-muted-foreground text-center mt-4">Demo: admin / sahayta2024</p>
+              <CardContent className="space-y-6">
+                <div className="flex items-start gap-3 bg-muted p-4 rounded-lg text-left">
+                  <AlertCircle className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
+                  <p className="text-sm text-muted-foreground">
+                    This page is restricted to administrators. If you believe you should have access, please contact the system administrator to update your account role.
+                  </p>
+                </div>
+                <Button asChild className="w-full gap-2">
+                  <Link to="/">
+                    <ArrowLeft className="h-4 w-4" /> Go Back to Home
+                  </Link>
+                </Button>
               </CardContent>
             </Card>
           </div>
@@ -275,9 +278,6 @@ const Admin = () => {
               <h1 className="text-3xl font-bold">{t('admin.dashboard')}</h1>
               <p className="text-muted-foreground">{t('admin.totalSchemes')}: {schemes.length}</p>
             </div>
-            <Button variant="destructive" className="gap-1" onClick={handleLogout}>
-              <LogOut className="h-4 w-4" /> {t('admin.logout')}
-            </Button>
           </div>
 
           <Tabs defaultValue="schemes" className="space-y-6">
@@ -322,9 +322,9 @@ const Admin = () => {
                   </DialogContent>
                 </Dialog>
 
-                <Button variant="outline" className="gap-1" onClick={() => fileRef.current?.click()}>
+                {/* <Button variant="outline" className="gap-1" onClick={() => fileRef.current?.click()}>
                   <Upload className="h-4 w-4" /> {t('admin.csvUpload')}
-                </Button>
+                </Button> */}
                 <input ref={fileRef} type="file" accept=".csv" className="hidden" onChange={handleCSV} />
 
                 <Button variant="outline" className="gap-1" onClick={handleExportCSV}>
@@ -484,3 +484,4 @@ const Admin = () => {
 };
 
 export default Admin;
+

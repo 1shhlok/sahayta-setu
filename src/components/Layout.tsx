@@ -16,8 +16,17 @@ const Layout = ({ children }: { children: ReactNode }) => {
   const location = useLocation();
   const { user } = useAuth();
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
+  const handleLogout = () => {
+    console.log('LOGOUT BUTTON CLICKED');
+    try {
+      supabase.auth.signOut();
+      localStorage.clear();
+      sessionStorage.clear();
+      window.location.href = '/';
+    } catch (e) {
+      console.error('Logout error:', e);
+      window.location.href = '/';
+    }
   };
 
   const mainLinks = [
@@ -59,10 +68,14 @@ const Layout = ({ children }: { children: ReactNode }) => {
             {user ? (
               <div className="flex items-center gap-2">
                 <span className="text-xs">Welcome, {user.user_metadata?.full_name || user.email}</span>
-                <Button variant="ghost" size="sm" onClick={handleLogout} className="text-xs">
+                <button 
+                  type="button"
+                  onClick={handleLogout} 
+                  className="flex items-center gap-1 text-xs hover:opacity-80 transition-opacity bg-transparent border-none cursor-pointer text-white"
+                >
                   <LogOut className="h-3 w-3 mr-1" />
                   Logout
-                </Button>
+                </button>
               </div>
             ) : (
               <GoogleSignIn />
