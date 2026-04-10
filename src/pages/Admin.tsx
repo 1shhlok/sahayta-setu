@@ -77,6 +77,25 @@ const Admin = () => {
     }
   };
 
+  const handleSave = async () => {
+    if (!editScheme.name || !editScheme.category) {
+      toast({ title: 'Please fill required fields', variant: 'destructive' });
+      return;
+    }
+
+    setSaveLoading(true);
+    try {
+      await upsertScheme(editScheme);
+      toast({ title: editScheme.id && editScheme.id.includes('-') ? 'Scheme updated' : 'Scheme added to Cloud' });
+      setEditScheme(emptyScheme());
+      setDialogOpen(false);
+    } catch (error: any) {
+      toast({ title: 'Error saving scheme', description: error.message, variant: 'destructive' });
+    } finally {
+      setSaveLoading(false);
+    }
+  };
+
 
 
   const handleExportCSV = () => {
@@ -226,6 +245,45 @@ const Admin = () => {
             {/* SCHEMES TAB */}
             <TabsContent value="schemes" className="space-y-6">
               <div className="flex flex-wrap gap-2">
+                <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button className="gap-1" onClick={() => setEditScheme(emptyScheme())}>
+                      <Plus className="h-4 w-4" /> {t('admin.addScheme')}
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>{(editScheme.id && editScheme.id.includes('-')) ? t('admin.editScheme') : t('admin.addScheme')}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-3">
+                      <Input placeholder="Scheme Name *" value={editScheme.name} onChange={e => setEditScheme(p => ({ ...p, name: e.target.value }))} />
+                      <Select value={editScheme.category} onValueChange={v => setEditScheme(p => ({ ...p, category: v }))}>
+                        <SelectTrigger><SelectValue placeholder="Category *" /></SelectTrigger>
+                        <SelectContent>{CATEGORIES.map(c => <SelectItem key={c.id} value={c.id}>{c.icon} {c.name}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <Textarea placeholder="Description" value={editScheme.description} onChange={e => setEditScheme(p => ({ ...p, description: e.target.value }))} rows={3} />
+                      <Textarea placeholder="Eligibility Criteria" value={editScheme.eligibility} onChange={e => setEditScheme(p => ({ ...p, eligibility: e.target.value }))} rows={2} />
+                      <Textarea placeholder="Benefits" value={editScheme.benefits} onChange={e => setEditScheme(p => ({ ...p, benefits: e.target.value }))} rows={2} />
+                      <Textarea placeholder="Required Documents" value={editScheme.documents} onChange={e => setEditScheme(p => ({ ...p, documents: e.target.value }))} rows={2} />
+                      <Textarea placeholder="Application Process" value={editScheme.applicationProcess} onChange={e => setEditScheme(p => ({ ...p, applicationProcess: e.target.value }))} rows={2} />
+                      <Input placeholder="Official Website Link" value={editScheme.officialLink} onChange={e => setEditScheme(p => ({ ...p, officialLink: e.target.value }))} />
+                      <Input placeholder="Ministry / Department" value={editScheme.ministry} onChange={e => setEditScheme(p => ({ ...p, ministry: e.target.value }))} />
+                      <Select value={editScheme.stateOrCentral} onValueChange={v => setEditScheme(p => ({ ...p, stateOrCentral: v }))}>
+                        <SelectTrigger><SelectValue placeholder="State / Central" /></SelectTrigger>
+                        <SelectContent>{STATES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <Input placeholder="Tags (comma separated)" value={editScheme.tags.join(', ')} onChange={e => setEditScheme(p => ({ ...p, tags: e.target.value.split(',').map(t => t.trim()).filter(Boolean) }))} />
+                      <div className="flex items-center gap-2">
+                        <input type="checkbox" id="featured" checked={editScheme.featured} onChange={e => setEditScheme(p => ({ ...p, featured: e.target.checked }))} />
+                        <label htmlFor="featured" className="text-sm">Featured Scheme</label>
+                      </div>
+                      <Button onClick={handleSave} className="w-full" disabled={saveLoading}>
+                        {saveLoading ? 'Saving...' : t('admin.save')}
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+
                 <Button variant="outline" className="gap-1" onClick={handleExportCSV}>
                   <Download className="h-4 w-4" /> Export CSV
                 </Button>
@@ -233,11 +291,6 @@ const Admin = () => {
                 <Button variant="secondary" className="gap-1" onClick={handleSyncToCloud}>
                   <Database className="h-4 w-4" /> Sync All to Cloud
                 </Button>
-                
-                <div className="flex items-center gap-2 bg-muted px-3 py-2 rounded-md border text-sm text-muted-foreground">
-                  <Database className="h-4 w-4" />
-                  Management Note: Add new schemes directly in Supabase.
-                </div>
               </div>
               {/* Insert Data Section */}
               {/* <Card>
@@ -290,6 +343,9 @@ const Admin = () => {
                               </TableCell>
                               <TableCell className="text-right">
                                 <div className="flex justify-end gap-1">
+                                  <Button size="icon" variant="ghost" onClick={() => { setEditScheme(s); setDialogOpen(true); }}>
+                                    <Pencil className="h-4 w-4" />
+                                  </Button>
                                   <Button size="icon" variant="ghost" className="text-destructive" onClick={() => handleDelete(s.id)}>
                                     <Trash2 className="h-4 w-4" />
                                   </Button>
