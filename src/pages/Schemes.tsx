@@ -13,7 +13,7 @@ const ITEMS_PER_PAGE = 12;
 const Schemes = () => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
-  const { getStoredSchemes } = useSchemes();
+  const { getStoredSchemes, isLoading } = useSchemes();
   const schemes = getStoredSchemes();
   const initialCat = searchParams.get('category') || '';
   const [search, setSearch] = useState('');
@@ -32,6 +32,16 @@ const Schemes = () => {
 
   const paged = filtered.slice(0, page * ITEMS_PER_PAGE);
   const hasMore = paged.length < filtered.length;
+
+  if (isLoading && schemes.length === 0) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

@@ -1,4 +1,8 @@
-export interface Scheme {
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
+
+export type Scheme = {
   id: string;
   name: string;
   category: string;
@@ -12,7 +16,42 @@ export interface Scheme {
   stateOrCentral: string;
   tags: string[];
   featured?: boolean;
-}
+};
+
+type DbScheme = Database['public']['Tables']['schemes']['Row'];
+
+// Helper to convert DB format to App format
+const fromDb = (db: DbScheme): Scheme => ({
+  id: db.id,
+  name: db.name,
+  category: db.category,
+  description: db.description || '',
+  eligibility: db.eligibility || '',
+  benefits: db.benefits || '',
+  documents: db.documents || '',
+  applicationProcess: db.application_process || '',
+  officialLink: db.official_link || '',
+  ministry: db.ministry || '',
+  stateOrCentral: db.state_or_central || '',
+  tags: db.tags || [],
+  featured: db.featured || false,
+});
+
+// Helper to convert App format to DB format
+const toDb = (scheme: Partial<Scheme>): Partial<Database['public']['Tables']['schemes']['Insert']> => ({
+  name: scheme.name,
+  category: scheme.category,
+  description: scheme.description,
+  eligibility: scheme.eligibility,
+  benefits: scheme.benefits,
+  documents: scheme.documents,
+  application_process: scheme.applicationProcess,
+  official_link: scheme.officialLink,
+  ministry: scheme.ministry,
+  state_or_central: scheme.stateOrCentral,
+  tags: scheme.tags,
+  featured: scheme.featured,
+});
 
 export const CATEGORIES = [
   { id: 'agriculture', name: 'Agriculture & Rural Development', icon: '🌾' },
@@ -148,17 +187,120 @@ export const SAMPLE_SCHEMES: Scheme[] = [
 ];
 
 export const useSchemes = () => {
+  const queryClient = useQueryClient();
+
+  const { data: dbSchemes, isLoading, isError } = useQuery({
+    queryKey: ['schemes'],
+    queryFn: async () => {
+      console.log('[Database] Fetching schemes...');
+      const { data, error } = await supabase.from('schemes').select('*').order('created_at', { ascending: false });
+      if (error) {
+        console.error('[Database] Fetch error:', error);
+        throw error;
+      }
+      console.log(`[Database] Successfully fetched ${data.length} schemes from cloud.`);
+      return data.map(fromDb);
+    },
+  });
+
   const getStoredSchemes = (): Scheme[] => {
+    // 1. Get sample and local storage schemes as baseline
+    let baseSchemes: Scheme[] = [...SAMPLE_SCHEMES];
     const stored = localStorage.getItem('sahayta_schemes');
     if (stored) {
-      try { return JSON.parse(stored); } catch { return SAMPLE_SCHEMES; }
+      try { 
+        const local = JSON.parse(stored); 
+        // Merge local storage if any (legacy support)
+        local.forEach((ls: Scheme) => {
+          if (!baseSchemes.find(bs => bs.name.toLowerCase() === ls.name.toLowerCase())) {
+            baseSchemes.push(ls);
+          }
+        });
+      } catch (e) { console.error('Local storage parse error', e); }
     }
-    return SAMPLE_SCHEMES;
+
+    // 2. If no DB schemes are loaded yet (or error), return base
+    if (!dbSchemes || dbSchemes.length === 0) return baseSchemes;
+
+    // 3. Robust Merge Logic:
+    // Create a copy of DB schemes as the "Source of Truth"
+    const merged = [...dbSchemes];
+    const dbNames = new Set(dbSchemes.map(s => s.name.toLowerCase().trim()));
+
+    // Merge in samples only if they don't exist in the DB (by name)
+    baseSchemes.forEach(s => {
+      if (!dbNames.has(s.name.toLowerCase().trim())) {
+        merged.push(s);
+      }
+    });
+
+    return merged;
   };
 
-  const saveSchemes = (schemes: Scheme[]) => {
-    localStorage.setItem('sahayta_schemes', JSON.stringify(schemes));
+  const upsertMutation = useMutation({
+    mutationFn: async (scheme: Partial<Scheme> & { id?: string }) => {
+      const dbData = toDb(scheme);
+      
+      // If we have a UUID (Supabase ID), we update
+      if (scheme.id && scheme.id.includes('-')) {
+        const { data, error } = await supabase
+          .from('schemes')
+          .update(dbData)
+          .eq('id', scheme.id)
+          .select()
+          .single();
+        if (error) throw error;
+        return data;
+      } 
+      
+      // Otherwise (New Scheme OR Legacy Numeric ID), we insert as a new Cloud record
+      const { data, error } = await supabase
+        .from('schemes')
+        .insert(dbData)
+        .select()
+        .single();
+        
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['schemes'] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      // Only delete from Supabase if it's a UUID
+      if (id.includes('-')) {
+        const { error } = await supabase.from('schemes').delete().eq('id', id);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['schemes'] });
+    },
+  });
+
+  const syncToCloud = async (schemes: Scheme[]) => {
+    // Convert all to DB format and remove IDs to let Supabase generate UUIDs
+    const dbData = schemes.map(s => toDb(s));
+    
+    // Use upsert on name to prevent duplicates if user clicks sync multiple times
+    const { error } = await supabase
+      .from('schemes')
+      .upsert(dbData, { onConflict: 'name' });
+      
+    if (error) throw error;
+    queryClient.invalidateQueries({ queryKey: ['schemes'] });
   };
 
-  return { getStoredSchemes, saveSchemes, SAMPLE_SCHEMES };
+  return {
+    getStoredSchemes,
+    isLoading,
+    isError,
+    upsertScheme: upsertMutation.mutateAsync,
+    deleteScheme: deleteMutation.mutateAsync,
+    syncToCloud,
+    SAMPLE_SCHEMES
+  };
 };

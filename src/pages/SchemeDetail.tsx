@@ -10,8 +10,18 @@ import { ArrowLeft, ExternalLink, CheckCircle, FileText, ClipboardList, Building
 const SchemeDetail = () => {
   const { id } = useParams();
   const { t } = useTranslation();
-  const { getStoredSchemes } = useSchemes();
+  const { getStoredSchemes, isLoading } = useSchemes();
   const scheme = getStoredSchemes().find(s => s.id === id);
+
+  if (isLoading && !scheme) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+      </Layout>
+    );
+  }
 
   if (!scheme) return (
     <Layout>

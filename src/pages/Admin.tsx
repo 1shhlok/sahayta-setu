@@ -30,11 +30,12 @@ const Admin = () => {
   const { t } = useTranslation();
   const { toast } = useToast();
   const { isAdmin, loading: authLoading } = useAuth();
-  const { getStoredSchemes, saveSchemes } = useSchemes();
-  
-  const [schemes, setSchemesState] = useState(getStoredSchemes());
+  const { getStoredSchemes, upsertScheme, deleteScheme, syncToCloud, isLoading: schemesLoading } = useSchemes();
+
+  const schemes = getStoredSchemes();
   const [editScheme, setEditScheme] = useState<Omit<Scheme, 'id'> & { id?: string }>(emptyScheme());
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [saveLoading, setSaveLoading] = useState(false);
   const [dbEndpoint, setDbEndpoint] = useState('');
   const [dbToken, setDbToken] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -58,89 +59,25 @@ const Admin = () => {
     if (data) setNewsletters(data);
   };
 
-  const updateSchemes = (newSchemes: Scheme[]) => {
-    setSchemesState(newSchemes);
-    saveSchemes(newSchemes);
-  };
-
-  const handleSave = () => {
-    if (!editScheme.name || !editScheme.category) {
-      toast({ title: 'Please fill required fields', variant: 'destructive' });
-      return;
-    }
-    if (editScheme.id) {
-      updateSchemes(schemes.map(s => s.id === editScheme.id ? { ...editScheme, id: editScheme.id } as Scheme : s));
-      toast({ title: 'Scheme updated' });
-    } else {
-      const newScheme = { ...editScheme, id: Date.now().toString() } as Scheme;
-      updateSchemes([...schemes, newScheme]);
-      toast({ title: 'Scheme added' });
-    }
-    setEditScheme(emptyScheme());
-    setDialogOpen(false);
-  };
-
-  const handleDelete = (id: string) => {
-    updateSchemes(schemes.filter(s => s.id !== id));
-    toast({ title: 'Scheme deleted' });
-  };
-
-  const handleCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const text = ev.target?.result as string;
-      const lines = text.split('\n').filter(l => l.trim());
-      if (lines.length < 2) return;
-      const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-      const newSchemes: Scheme[] = [];
-      for (let i = 1; i < lines.length; i++) {
-        const vals = lines[i].split(',').map(v => v.trim());
-        const obj: Record<string, string> = {};
-        headers.forEach((h, idx) => { obj[h] = vals[idx] || ''; });
-        newSchemes.push({
-          id: (Date.now() + i).toString(),
-          name: obj['name'] || obj['scheme name'] || '',
-          category: obj['category'] || '',
-          description: obj['description'] || '',
-          eligibility: obj['eligibility'] || '',
-          benefits: obj['benefits'] || '',
-          documents: obj['documents'] || '',
-          applicationProcess: obj['application process'] || '',
-          officialLink: obj['official link'] || obj['link'] || '',
-          ministry: obj['ministry'] || '',
-          stateOrCentral: obj['state'] || 'Central',
-          tags: (obj['tags'] || '').split(';').filter(Boolean),
-          featured: false,
-        });
-      }
-      updateSchemes([...schemes, ...newSchemes]);
-      toast({ title: `${newSchemes.length} schemes imported from CSV` });
-    };
-    reader.readAsText(file);
-  };
-
-  const handleInsertData = async () => {
-    if (!dbEndpoint) {
-      toast({ title: 'Please enter database endpoint', variant: 'destructive' });
-      return;
-    }
+  const handleSyncToCloud = async () => {
     try {
-      const res = await fetch(dbEndpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(dbToken ? { Authorization: `Bearer ${dbToken}` } : {}) },
-        body: JSON.stringify({ schemes }),
-      });
-      if (res.ok) {
-        toast({ title: 'Data sent to external database successfully!' });
-      } else {
-        toast({ title: 'Failed to send data', description: `Status: ${res.status}`, variant: 'destructive' });
-      }
-    } catch {
-      toast({ title: 'Connection error', description: 'Could not reach the database endpoint', variant: 'destructive' });
+      await syncToCloud(schemes);
+      toast({ title: 'Schemes synced to Supabase successfully!' });
+    } catch (error: any) {
+      toast({ title: 'Sync failed', description: error.message, variant: 'destructive' });
     }
   };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteScheme(id);
+      toast({ title: 'Scheme deleted' });
+    } catch (error: any) {
+      toast({ title: 'Error deleting scheme', description: error.message, variant: 'destructive' });
+    }
+  };
+
+
 
   const handleExportCSV = () => {
     const headers = ['Name,Category,Description,Eligibility,Benefits,Documents,Application Process,Official Link,Ministry,State,Tags'];
@@ -289,49 +226,19 @@ const Admin = () => {
             {/* SCHEMES TAB */}
             <TabsContent value="schemes" className="space-y-6">
               <div className="flex flex-wrap gap-2">
-                <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button className="gap-1" onClick={() => setEditScheme(emptyScheme())}><Plus className="h-4 w-4" /> {t('admin.addScheme')}</Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-                    <DialogHeader><DialogTitle>{editScheme.id ? t('admin.editScheme') : t('admin.addScheme')}</DialogTitle></DialogHeader>
-                    <div className="space-y-3">
-                      <Input placeholder="Scheme Name *" value={editScheme.name} onChange={e => setEditScheme(p => ({ ...p, name: e.target.value }))} />
-                      <Select value={editScheme.category} onValueChange={v => setEditScheme(p => ({ ...p, category: v }))}>
-                        <SelectTrigger><SelectValue placeholder="Category *" /></SelectTrigger>
-                        <SelectContent>{CATEGORIES.map(c => <SelectItem key={c.id} value={c.id}>{c.icon} {c.name}</SelectItem>)}</SelectContent>
-                      </Select>
-                      <Textarea placeholder="Description" value={editScheme.description} onChange={e => setEditScheme(p => ({ ...p, description: e.target.value }))} rows={3} />
-                      <Textarea placeholder="Eligibility Criteria" value={editScheme.eligibility} onChange={e => setEditScheme(p => ({ ...p, eligibility: e.target.value }))} rows={2} />
-                      <Textarea placeholder="Benefits" value={editScheme.benefits} onChange={e => setEditScheme(p => ({ ...p, benefits: e.target.value }))} rows={2} />
-                      <Textarea placeholder="Required Documents" value={editScheme.documents} onChange={e => setEditScheme(p => ({ ...p, documents: e.target.value }))} rows={2} />
-                      <Textarea placeholder="Application Process" value={editScheme.applicationProcess} onChange={e => setEditScheme(p => ({ ...p, applicationProcess: e.target.value }))} rows={2} />
-                      <Input placeholder="Official Website Link" value={editScheme.officialLink} onChange={e => setEditScheme(p => ({ ...p, officialLink: e.target.value }))} />
-                      <Input placeholder="Ministry / Department" value={editScheme.ministry} onChange={e => setEditScheme(p => ({ ...p, ministry: e.target.value }))} />
-                      <Select value={editScheme.stateOrCentral} onValueChange={v => setEditScheme(p => ({ ...p, stateOrCentral: v }))}>
-                        <SelectTrigger><SelectValue placeholder="State / Central" /></SelectTrigger>
-                        <SelectContent>{STATES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                      </Select>
-                      <Input placeholder="Tags (comma separated)" value={editScheme.tags.join(', ')} onChange={e => setEditScheme(p => ({ ...p, tags: e.target.value.split(',').map(t => t.trim()).filter(Boolean) }))} />
-                      <div className="flex items-center gap-2">
-                        <input type="checkbox" id="featured" checked={editScheme.featured} onChange={e => setEditScheme(p => ({ ...p, featured: e.target.checked }))} />
-                        <label htmlFor="featured" className="text-sm">Featured Scheme</label>
-                      </div>
-                      <Button onClick={handleSave} className="w-full">{t('admin.save')}</Button>
-                    </div>
-                  </DialogContent>
-                </Dialog>
-
-                {/* <Button variant="outline" className="gap-1" onClick={() => fileRef.current?.click()}>
-                  <Upload className="h-4 w-4" /> {t('admin.csvUpload')}
-                </Button> */}
-                <input ref={fileRef} type="file" accept=".csv" className="hidden" onChange={handleCSV} />
-
                 <Button variant="outline" className="gap-1" onClick={handleExportCSV}>
                   <Download className="h-4 w-4" /> Export CSV
                 </Button>
-              </div>
 
+                <Button variant="secondary" className="gap-1" onClick={handleSyncToCloud}>
+                  <Database className="h-4 w-4" /> Sync All to Cloud
+                </Button>
+                
+                <div className="flex items-center gap-2 bg-muted px-3 py-2 rounded-md border text-sm text-muted-foreground">
+                  <Database className="h-4 w-4" />
+                  Management Note: Add new schemes directly in Supabase.
+                </div>
+              </div>
               {/* Insert Data Section */}
               {/* <Card>
                 <CardHeader>
@@ -359,12 +266,14 @@ const Admin = () => {
                           <TableHead>Category</TableHead>
                           <TableHead>State</TableHead>
                           <TableHead>Ministry</TableHead>
+                          <TableHead>Source</TableHead>
                           <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {schemes.map(s => {
                           const cat = CATEGORIES.find(c => c.id === s.category);
+                          const isCloud = s.id && s.id.includes('-');
                           return (
                             <TableRow key={s.id}>
                               <TableCell className="font-medium">
@@ -374,11 +283,13 @@ const Admin = () => {
                               <TableCell>{cat?.icon} {cat?.name}</TableCell>
                               <TableCell>{s.stateOrCentral}</TableCell>
                               <TableCell>{s.ministry}</TableCell>
+                              <TableCell>
+                                <Badge variant={isCloud ? "default" : "secondary"}>
+                                  {isCloud ? "Cloud" : "Local"}
+                                </Badge>
+                              </TableCell>
                               <TableCell className="text-right">
                                 <div className="flex justify-end gap-1">
-                                  <Button size="icon" variant="ghost" onClick={() => { setEditScheme(s); setDialogOpen(true); }}>
-                                    <Pencil className="h-4 w-4" />
-                                  </Button>
                                   <Button size="icon" variant="ghost" className="text-destructive" onClick={() => handleDelete(s.id)}>
                                     <Trash2 className="h-4 w-4" />
                                   </Button>

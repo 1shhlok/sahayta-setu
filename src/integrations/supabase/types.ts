@@ -77,6 +77,60 @@ export type Database = {
           }
         ]
       }
+      schemes: {
+        Row: {
+          id: string
+          name: string
+          category: string
+          description: string | null
+          eligibility: string | null
+          benefits: string | null
+          documents: string | null
+          application_process: string | null
+          official_link: string | null
+          ministry: string | null
+          state_or_central: string | null
+          tags: string[] | null
+          featured: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          category: string
+          description?: string | null
+          eligibility?: string | null
+          benefits?: string | null
+          documents?: string | null
+          application_process?: string | null
+          official_link?: string | null
+          ministry?: string | null
+          state_or_central?: string | null
+          tags?: string[] | null
+          featured?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          category?: string
+          description?: string | null
+          eligibility?: string | null
+          benefits?: string | null
+          documents?: string | null
+          application_process?: string | null
+          official_link?: string | null
+          ministry?: string | null
+          state_or_central?: string | null
+          tags?: string[] | null
+          featured?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

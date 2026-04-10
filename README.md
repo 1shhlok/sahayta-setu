@@ -93,22 +93,80 @@ CREATE TABLE profiles (
   email TEXT,
   full_name TEXT,
   avatar_url TEXT,
+  role TEXT DEFAULT 'user', -- 'user' or 'admin'
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Create schemes table for shared welfare schemes
+CREATE TABLE schemes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  description TEXT,
+  eligibility TEXT,
+  benefits TEXT,
+  documents TEXT,
+  application_process TEXT,
+  official_link TEXT,
+  ministry TEXT,
+  state_or_central TEXT,
+  tags TEXT[] DEFAULT '{}',
+  featured BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Create newsletters table (if not exists)
+CREATE TABLE IF NOT EXISTS newsletters (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT NOT NULL,
+  content TEXT,
+  letter_image_url TEXT,
+  published_at TIMESTAMPTZ DEFAULT NOW(),
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- Enable Row Level Security
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE schemes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE newsletters ENABLE ROW LEVEL SECURITY;
 
--- Create policies for user access
-CREATE POLICY "Users can insert their own profile" ON profiles
-  FOR INSERT WITH CHECK (auth.uid() = id);
+-- Profiles Policies
+CREATE POLICY "Users can insert their own profile" ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
+CREATE POLICY "Users can update their own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
+CREATE POLICY "Anyone can view profiles" ON profiles FOR SELECT USING (true);
 
-CREATE POLICY "Users can update their own profile" ON profiles
-  FOR UPDATE USING (auth.uid() = id);
+-- Schemes Policies
+CREATE POLICY "Anyone can view schemes" ON schemes FOR SELECT USING (true);
+CREATE POLICY "Admins can insert schemes" ON schemes FOR INSERT WITH CHECK (
+  EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin')
+);
+CREATE POLICY "Admins can update schemes" ON schemes FOR UPDATE USING (
+  EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin')
+);
+CREATE POLICY "Admins can delete schemes" ON schemes FOR DELETE USING (
+  EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin')
+);
 
-CREATE POLICY "Anyone can view profiles" ON profiles
-  FOR SELECT USING (true);
+-- Newsletters Policies
+CREATE POLICY "Anyone can view newsletters" ON newsletters FOR SELECT USING (true);
+CREATE POLICY "Admins can insert newsletters" ON newsletters FOR INSERT WITH CHECK (
+  EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin')
+);
+CREATE POLICY "Admins can update newsletters" ON newsletters FOR UPDATE USING (
+  EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin')
+);
+CREATE POLICY "Admins can delete newsletters" ON newsletters FOR DELETE USING (
+  EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin')
+);
+```
+
+#### Admin Setup (Manual)
+To grant admin access to a user, run this in your SQL Editor (replace with the user's email):
+```sql
+UPDATE profiles SET role = 'admin' WHERE email = 'admin@example.com';
 ```
 
 #### Google OAuth Setup

@@ -11,7 +11,7 @@ import { Search, ClipboardList, MousePointerClick, ArrowRight, Users, BookOpen, 
 
 const Index = () => {
   const { t } = useTranslation();
-  const { getStoredSchemes } = useSchemes();
+  const { getStoredSchemes, isLoading } = useSchemes();
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
   const schemes = getStoredSchemes();

@@ -12,8 +12,9 @@ import { Search as SearchIcon } from 'lucide-react';
 const SearchSchemes = () => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
-  const { getStoredSchemes } = useSchemes();
+  const { getStoredSchemes, isLoading } = useSchemes();
   const schemes = getStoredSchemes();
+
   const [query, setQuery] = useState(searchParams.get('q') || '');
   const [activeQuery, setActiveQuery] = useState(searchParams.get('q') || '');
   const [filters, setFilters] = useState({ category: '', state: '', beneficiary: '' });
@@ -29,6 +30,16 @@ const SearchSchemes = () => {
       return matchQ && matchCat && matchState && matchBen;
     });
   }, [schemes, activeQuery, filters]);
+
+  if (isLoading && schemes.length === 0) {
+    return (
+      <Layout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

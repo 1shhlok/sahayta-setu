@@ -102,18 +102,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
     });
 
-    // Safety timeout: ensure loading clears within 5 seconds no matter what
-    const timer = setTimeout(() => {
-      if (mounted && loading) {
-        console.warn('Auth loading safety timeout reached');
-        setLoading(false);
-      }
-    }, 5000);
-
     return () => {
       mounted = false;
       subscription.unsubscribe();
-      clearTimeout(timer);
     };
   }, []);
 
