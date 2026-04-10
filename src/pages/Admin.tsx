@@ -333,7 +333,7 @@ const Admin = () => {
               </div>
 
               {/* Insert Data Section */}
-              <Card>
+              {/* <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2"><Database className="h-5 w-5 text-primary" /> {t('admin.insertData')} — Connect External Database</CardTitle>
                 </CardHeader>
@@ -345,7 +345,7 @@ const Admin = () => {
                     <Button onClick={handleInsertData} className="gap-1 shrink-0"><Database className="h-4 w-4" /> {t('admin.insertData')}</Button>
                   </div>
                 </CardContent>
-              </Card>
+              </Card> */}
 
               {/* Schemes Table */}
               <Card>
