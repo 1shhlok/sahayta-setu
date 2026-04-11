@@ -346,9 +346,6 @@ const Admin = () => {
                                   <Button size="icon" variant="ghost" onClick={() => { setEditScheme(s); setDialogOpen(true); }}>
                                     <Pencil className="h-4 w-4" />
                                   </Button>
-                                  <Button size="icon" variant="ghost" className="text-destructive" onClick={() => handleDelete(s.id)}>
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
                                 </div>
                               </TableCell>
                             </TableRow>

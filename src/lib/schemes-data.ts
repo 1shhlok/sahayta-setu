@@ -219,17 +219,27 @@ export const useSchemes = () => {
       } catch (e) { console.error('Local storage parse error', e); }
     }
 
-    // 2. If no DB schemes are loaded yet (or error), return base
-    if (!dbSchemes || dbSchemes.length === 0) return baseSchemes;
+    // 2. If DB schemes are still loading, return the base schemes for initial UI
+    if (isLoading) {
+      console.log('[Schemes] DB is still loading, showing base schemes.');
+      return baseSchemes;
+    }
 
-    // 3. Robust Merge Logic:
-    // Create a copy of DB schemes as the "Source of Truth"
+    // 3. If DB fetch errored or returned nothing, return base
+    if (!dbSchemes || dbSchemes.length === 0) {
+      console.log('[Schemes] No DB schemes found or error, showing base schemes.');
+      return baseSchemes;
+    }
+
+    // 4. Robust Merge Logic (Source of Truth is DB):
+    console.log(`[Schemes] Merging ${dbSchemes.length} cloud schemes with base data.`);
     const merged = [...dbSchemes];
     const dbNames = new Set(dbSchemes.map(s => s.name.toLowerCase().trim()));
 
-    // Merge in samples only if they don't exist in the DB (by name)
+    // Merge in base schemes (samples/local) only if they don't exist in the DB (by name)
     baseSchemes.forEach(s => {
-      if (!dbNames.has(s.name.toLowerCase().trim())) {
+      const normalizedName = s.name.toLowerCase().trim();
+      if (!dbNames.has(normalizedName)) {
         merged.push(s);
       }
     });
